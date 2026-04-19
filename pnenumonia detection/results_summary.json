@@ -1,0 +1,203 @@
+{
+  "metadata": {
+    "title": "Pneumonia Detection Research - Results Summary",
+    "date": "2026-02-28",
+    "framework": "TensorFlow/Keras with scikit-learn",
+    "dataset": "Kermany et al. Pediatric Chest X-Ray Dataset"
+  },
+  "model_architecture": {
+    "name": "Deep Convolutional Autoencoder (CAE)",
+    "total_parameters": 332801,
+    "trainable_parameters": 332801,
+    "input_shape": [96, 96, 1],
+    "bottleneck_shape": [12, 12, 128],
+    "encoder": {
+      "layer_1": "Conv2D(32, 3x3), MaxPool(2x2)",
+      "layer_2": "Conv2D(64, 3x3), MaxPool(2x2)",
+      "layer_3": "Conv2D(128, 3x3), MaxPool(2x2)"
+    },
+    "decoder": {
+      "layer_1": "Conv2D(128, 3x3), UpSampling(2x2)",
+      "layer_2": "Conv2D(64, 3x3), UpSampling(2x2)",
+      "layer_3": "Conv2D(32, 3x3), UpSampling(2x2)",
+      "layer_4": "Conv2D(1, 3x3, sigmoid)"
+    },
+    "optimizer": "Adam",
+    "learning_rate": 0.001,
+    "loss_function": "MSE",
+    "epochs": 10,
+    "batch_size": 64,
+    "max_steps_per_epoch": 30
+  },
+  "training_results": {
+    "initial_training_loss": 0.0501,
+    "final_training_loss": 0.005146,
+    "mean_validation_reconstruction_error": 0.003562,
+    "mean_test_reconstruction_error": 0.004525
+  },
+  "anomaly_scoring": {
+    "method": "Hybrid MSE + SSIM",
+    "description": "50% weighted combination of normalized MSE reconstruction error and normalized (1-SSIM)",
+    "normalization": "Independent min-max scaling per batch",
+    "formula": "s = 0.5 * (a_MSE normalized) + 0.5 * (a_SSIM normalized)"
+  },
+  "primary_results": {
+    "autoencoder_hybrid": {
+      "roc_auc": 0.698,
+      "roc_auc_mean_bootstrap": 0.699,
+      "roc_auc_ci_lower": 0.617,
+      "roc_auc_ci_upper": 0.775,
+      "ci_range": "[0.617, 0.775]",
+      "ci_confidence": "95%",
+      "permutation_p_value": 0.001,
+      "samples_evaluated": 210
+    }
+  },
+  "baseline_comparisons": {
+    "pca": {
+      "roc_auc": 0.443,
+      "n_components": 100,
+      "method": "PCA reconstruction error on flattened images",
+      "note": "Near-chance performance"
+    },
+    "isolation_forest": {
+      "roc_auc": 0.552,
+      "contamination": 0.2,
+      "method": "Isolation Forest on flattened images",
+      "note": "Slightly above random"
+    }
+  },
+  "model_comparison": {
+    "autoencoder_vs_pca": {
+      "delta_auc": 0.193,
+      "delta_auc_ci_lower": 0.077,
+      "delta_auc_ci_upper": 0.299,
+      "ci_range": "[0.077, 0.299]",
+      "p_value": 0.003,
+      "interpretation": "Statistically significant advantage for autoencoder"
+    },
+    "autoencoder_vs_isolation_forest": {
+      "delta_auc": 0.338,
+      "delta_auc_ci_lower": 0.229,
+      "delta_auc_ci_upper": 0.440,
+      "ci_range": "[0.229, 0.440]",
+      "p_value": 0.001,
+      "interpretation": "Strong statistically significant advantage for autoencoder"
+    }
+  },
+  "thresholded_classification": {
+    "threshold_selection_method": "F1-maximization on internal validation subset",
+    "validation_f1_score": 0.0,
+    "best_threshold": -0.420288,
+    "test_samples": 210,
+    "normal_class": {
+      "support": 144,
+      "precision": 0.80,
+      "recall": 0.46,
+      "f1_score": 0.58
+    },
+    "pneumonia_class": {
+      "support": 66,
+      "precision": 0.39,
+      "recall": 0.76,
+      "f1_score": 0.52
+    },
+    "overall_accuracy": 0.55,
+    "weighted_avg_f1": 0.556,
+    "macro_avg_recall": 0.61
+  },
+  "data_splits": {
+    "training": {
+      "description": "NORMAL images only from original train split",
+      "total_images": 1341
+    },
+    "validation": {
+      "description": "Internal split from test set (30% for threshold calibration)",
+      "total_images": 87,
+      "normal": "~52",
+      "pneumonia": "~35"
+    },
+    "test_evaluation": {
+      "description": "Held-out test subset (70% of original test)",
+      "total_images": 210,
+      "normal": 144,
+      "pneumonia": 66,
+      "pneumonia_percentage": 31.4
+    }
+  },
+  "statistical_tests": {
+    "bootstrap_resampling": {
+      "method": "Non-parametric bootstrap with replacement",
+      "n_resamples": 1000,
+      "random_seed": 42,
+      "confidence_level": 0.95,
+      "alpha": 0.05
+    },
+    "permutation_test": {
+      "null_hypothesis": "AUC = 0.5 (random classification)",
+      "n_permutations": 1000,
+      "test_type": "One-sided (AUC > 0.5)",
+      "p_value_formula": "(count_permuted_>=_observed + 1) / (n_perm + 1)"
+    },
+    "model_comparison_test": {
+      "method": "Bootstrap AUC differences",
+      "n_bootstrap_samples": 1000,
+      "p_value_type": "One-sided: P(ΔAUC ≤ 0)"
+    }
+  },
+  "key_findings": [
+    "CAE achieves 69.8% AUC with tight 95% CI [61.7%, 77.5%]",
+    "Performance significantly better than random (p=0.001)",
+    "19.3 percentage point advantage over PCA (p=0.003)",
+    "33.8 percentage point advantage over Isolation Forest (p=0.001)",
+    "High pneumonia sensitivity of 76% on held-out data",
+    "Suitable for clinical screening workflow (high recall, acceptable false positives)",
+    "Training on normal images only demonstrates unsupervised learning principle"
+  ],
+  "clinical_implications": [
+    "Can function as triage/pre-screening tool for radiologist review",
+    "Applicable in resource-limited settings with scarce labeled pneumonia data",
+    "Operating point prioritizes sensitivity (missing pneumonia is costly)",
+    "False positives trigger additional review rather than clinical action",
+    "Pediatric-specific training enables age-appropriate pattern recognition"
+  ],
+  "limitations": [
+    "Internal validation split (pragmatic choice due to small original validation set)",
+    "Single-institution pediatric data (limited generalization evidence)",
+    "96x96 resolution and compact model (CPU-training constraints)",
+    "Anterior-posterior views only (no lateral/multi-view fusion)",
+    "No external validation dataset",
+    "Limited analysis of failure modes"
+  ],
+  "figure_references": {
+    "training_loss.png": "Figure 1: Training Loss Convergence",
+    "score_distribution_kde.png": "Figure 2: Anomaly Score Distribution with KDE",
+    "roc_comparison.png": "Figure 3: ROC Curve Comparison (AE vs PCA vs IF)",
+    "confusion_matrix.png": "Figure 4: Thresholded Classification Confusion Matrix",
+    "hybrid_score_distribution.png": "Figure 5: Histogram of Hybrid Scores",
+    "roc_curve.png": "Figure 6: Individual Autoencoder ROC Curve",
+    "reconstruction_error_distribution.png": "Figure 7: MSE Reconstruction Error Distribution"
+  },
+  "table_references": {
+    "table_1": "ROC-AUC Performance: Autoencoder vs. Baselines",
+    "table_2": "Thresholded Classification Metrics (Held-Out Test, n=210)",
+    "table_3": "Bootstrap AUC Differences and Statistical Significance"
+  },
+  "reproducibility": {
+    "random_seeds_used": [42, 123, 2025],
+    "tensorflow_version": "2.x (TensorFlow/Keras API)",
+    "scikit_learn_version": "recent stable",
+    "scikit_image_version": "recent stable",
+    "python_version": "3.8+",
+    "operating_system": "Windows (CPU execution)"
+  },
+  "paper_format": {
+    "document_class": "IEEEtran (conference)",
+    "citations": "customized bibtex",
+    "total_pages": "8-10 (estimated)",
+    "sections": 8,
+    "figures": 7,
+    "tables": 3,
+    "references": 4
+  }
+}

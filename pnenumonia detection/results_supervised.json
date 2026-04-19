@@ -1,0 +1,24 @@
+{
+  "model": "MobileNetV2 supervised classifier",
+  "image_size": 160,
+  "batch_size": 32,
+  "epochs_head": 5,
+  "epochs_fine_tune": 3,
+  "best_threshold_validation_accuracy": 0.875,
+  "validation_accuracy_at_best_threshold": 0.9375,
+  "test_metrics": {
+    "accuracy": 0.8766025641025641,
+    "precision": 0.882640586797066,
+    "recall": 0.9256410256410257,
+    "f1_score": 0.9036295369211514,
+    "auc": 0.9479728248959017
+  },
+  "class_names": [
+    "NORMAL",
+    "PNEUMONIA"
+  ],
+  "class_counts_train": {
+    "NORMAL": 1341,
+    "PNEUMONIA": 3875
+  }
+}
